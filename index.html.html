@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate YouTube Rebus Puzzle Challenge</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial Black', 'Impact', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0d0e15 0%, #1a1c29 100%);
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: center; color: #333;
+        }
+        #game-container {
+            background: #ffffff; width: 95%; max-width: 650px;
+            border-radius: 25px; padding: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+            text-align: center; position: relative; overflow: hidden;
+            border: 4px solid #ff4757;
+        }
+        .header-info { display: flex; justify-content: space-between; font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #1e272e; }
+        .level-badge { background: #ff4757; color: white; padding: 5px 20px; border-radius: 20px; box-shadow: 0 4px 10px rgba(255, 71, 87, 0.4); }
+        .timer-container { width: 100%; background-color: #dfe4ea; border-radius: 10px; margin-bottom: 25px; overflow: hidden; border: 2px solid #2f3542; }
+        #timer-bar { width: 100%; height: 20px; background-color: #2ed573; transition: width 1s linear; }
+        
+        .puzzle-box {
+            background: #f1f2f6; border: 6px solid #2f3542; border-radius: 15px;
+            min-height: 250px; display: flex; justify-content: center; align-items: center;
+            margin-bottom: 30px; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.15);
+            position: relative;
+        }
+        .puzzle-box img {
+            width: 100%; height: 100%; object-fit: contain; max-height: 240px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0,0,0,0.1); width: 40px; height: 40px;
+            border-radius: 50%; border-left-color: #ff4757; animation: spin 1s linear infinite;
+            position: absolute;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            color: white; border: none; padding: 16px; font-size: 16px;
+            font-weight: bold; border-radius: 12px; cursor: pointer; 
+            transition: transform 0.1s, filter 0.2s; box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+        }
+        .option-btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .option-btn:active { transform: translateY(2px); box-shadow: none; }
+        
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0f111a; color: white; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 10; padding: 20px;
+        }
+        .hidden { display: none !important; }
+        .start-btn {
+            background: #2ed573; color: white; padding: 15px 45px; font-size: 24px;
+            border: none; border-radius: 50px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 6px 25px rgba(46, 213, 115, 0.5); margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm-track-1" preload="auto" src="https://www.dropbox.com/scl/fi/ckpz51iyp3hodpej2q0tw/Taqdeer-London-View-HELLO-_-MXEEN-Remix-_-Car-Video.mp3?rlkey=ftez69esdepy763gc3d399mvo&st=jwztetyt&dl=1"></audio>
+    <audio id="bgm-track-2" preload="auto" src="https://www.dropbox.com/scl/fi/guvgtn6kx4zga8rhjnrtm/Warriyo-Mortals-feat-Laura-Brehm-_-Future-Trap-_-NCS-Copyright-Free-Music.mp3?rlkey=po19a513ae4jtuzlt80flzn44&st=3tdr4vk9&dl=1"></audio>
+    
+    <audio id="fx-win" src="https://actions.google.com/sounds/v1/cartoon/cartoon_cowbell.ogg"></audio>
+    <audio id="fx-lose" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg"></audio>
+
+    <div id="game-container">
+        <div id="start-screen" class="screen">
+            <h1 style="font-size: 36px; margin-bottom: 10px; color: #ff4757; letter-spacing: 2px;">YOUTUBE REBUS CHALLENGE</h1>
+            <p style="margin-bottom: 25px; font-size: 18px; color: #a4b0be;">51 Levels • Unique Visual Options • Online Dropbox BGM</p>
+            <button class="start-btn" onclick="startGame()">START CHALLENGE</button>
+        </div>
+
+        <div id="out-screen" class="screen hidden">
+            <div style="font-size: 60px; color: #ff4757; font-weight: bold; margin-bottom: 15px;">OUT!</div>
+            <p id="score-reason" style="font-size: 20px; margin-bottom: 30px; color: #cbd5e1;"></p>
+            <button class="start-btn" style="background: #ff4757;" onclick="resetGame()">🔄 REPLAY</button>
+        </div>
+
+        <div class="header-info">
+            <div>Quiz: <span id="q-num">1</span>/51</div>
+            <div class="level-badge">Level <span id="lvl-num">1</span></div>
+        </div>
+
+        <div class="timer-container">
+            <div id="timer-bar"></div>
+        </div>
+
+        <div class="puzzle-box" id="puzzle-display"></div>
+
+        <div class="options-container" id="options-box">
+            <button class="option-btn" onclick="checkAnswer(0)"></button>
+            <button class="option-btn" onclick="checkAnswer(1)"></button>
+            <button class="option-btn" onclick="checkAnswer(2)"></button>
+            <button class="option-btn" onclick="checkAnswer(3)"></button>
+        </div>
+    </div>
+
+    <script>
+        // All 51 questions redesigned with creative, visual puzzle-style alternatives
+        const masterPuzzleDeck = [
+            { imgSrc: "https://www.dropbox.com/scl/fi/99pmhbz2ye89yqabmcpn7/Screenshot-600.png?rlkey=or6uv9mc6azovpjb4j044evbl&st=feq20nkm&dl=1", answer: "STEPFATHER", options: ["STEPFATHER", "FATHER ON STAIRS", "STEP DAD", "WALK FATHER"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/fw8rf6tjlwbg6o1xssjqf/Screenshot-601.png?rlkey=hzr03npi4m84uyre4r4l29p0s&st=5owrt47k&dl=1", answer: "MISUNDERSTOOD", options: ["MISUNDERSTOOD", "MISS UNDER STOOD", "BAD UNDERSTAND", "STOOD WRONG"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/nv75nbvmz7hfr3gawn89b/Screenshot-602.png?rlkey=awkanmwe5w7zqo0zn5uj47nhg&st=9q672zmn&dl=1", answer: "FISHING HOOK", options: ["FISHING HOOK", "FISH NET BOAT", "HOOK IN WATER", "CATCHING FISH"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/k614anys14u5vqg2cdx35/Screenshot-603.png?rlkey=300je21xl9hfddxlt8rzu1qti&st=vnil4wvj&dl=1", answer: "SOMEWHERE OVER THE RAINBOW", options: ["SOMEWHERE OVER THE RAINBOW", "RAINBOW OVER SKY", "HIGH RAINBOW", "SKY COLOR CODES"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/xxh1pfiewf28uyebv9u8n/Screenshot-604.png?rlkey=yho4z9gm1326e10yrsc1t12ne&st=ilnxf920&dl=1", answer: "APPLE PIE", options: ["APPLE PIE", "APPLE INSIDE PIE", "RED APPLE BAKE", "PIE CRUST"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/zzlbsp2dz7ozo2khjstsg/Screenshot-605.png?rlkey=jxyy03thlhde8bsm5fe9eejip&st=uxroh2ji&dl=1", answer: "FORGET IT", options: ["FORGET IT", "FOR GET IT", "DONT REMEMBER", "LEAVE IT"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/6kyuzrj51vtxhv1k4j5wz/Screenshot-606.png?rlkey=uy0e44mqk6fgstewxhvy37kmm&st=tpivme48&dl=1", answer: "LOOK ME IN THE EYE", options: ["LOOK ME IN THE EYE", "ME IN EYE", "LOOK EYE SEE", "BIG EYE FOCUS"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/q1vkxlxri6i25ocj0xy0v/Screenshot-607.png?rlkey=bm6u9u6t7aoux4p98bhy1ecih&st=qmhy3xcb&dl=1", answer: "MAN OVER BOARD", options: ["MAN OVER BOARD", "MAN ABOVE DECK", "BOARD ON OCEAN", "SHIP MAN OUT"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/4vkof5c0bypv4nkz3lg9w/Screenshot-609.png?rlkey=hqp08wc304jvoiqync6blr3b6&st=1txmxqau&dl=1", answer: "FADE AWAY", options: ["FADE AWAY", "FADE IN WHITE", "GO AWAY TEXT", "SLOW VANISH"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/fomtwq13na4wc8lyegfmy/Screenshot-610.png?rlkey=hebjpjmmz6t26daw1u5kvcjdd&st=i3r02kq4&dl=1", answer: "FOUR WHEEL DRIVE", options: ["FOUR WHEEL DRIVE", "FOUR WHEELS CAR", "DRIVE 4 WHEEL", "SPEED WHEEL BOX"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/txywfvdw1502koqfkw7a2/Screenshot-611.png?rlkey=gozhlj7kyzm0spy5n2chfli03&st=7sxp9ife&dl=1", answer: "CAVEMAN", options: ["CAVEMAN", "CAVE INSIDE MAN", "STONE AGE BOY", "DARK CAVE LIVING"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/08jl4dksjenebfgzvmcnr/Screenshot-612.png?rlkey=jg5i1c83ilogl7se7ibwhv9pe&st=69hz9780&dl=1", answer: "ICE CUBE", options: ["ICE CUBE", "ICE IN CUBE", "COLD ICE SQUARE", "MELTING ICE BLOCK"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/7egthb81ywsiu1nvvyp12/Screenshot-613.png?rlkey=5kwviswp0f1ngvl0mrz14qa6r&st=6gwx1q0z&dl=1", answer: "BROKEN HEART", options: ["BROKEN HEART", "HEART BREAK CRACK", "SAD HEART SPLIT", "TWO HALF HEARTS"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/xmhxbvf9smf0xvw9mwwrx/Screenshot-614.png?rlkey=4ce87lu61wbuft70olbx37fd7&st=z3mapwh4&dl=1", answer: "3D MOVIE", options: ["3D MOVIE", "3D CINEMA GLASSES", "MOVIE IN 3D", "SCREEN DISPLAY 3D"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/gkua7dkw31kqrcv2hz7ae/Screenshot-615.png?rlkey=kre97sgaupby9f47ckrn0fh51&st=wxveemj3&dl=1", answer: "DOWN TOWN", options: ["DOWN TOWN", "TOWN DOWNWARDS", "UP TOWN HIGH", "CITY LIGHTS DOWN"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/ugmm2nhjvmkccelcljcst/Screenshot-616.png?rlkey=b1mwmz5z8oez4qrj5uyf9ohl2&st=md2zept2&dl=1", answer: "ENGINEER", options: ["ENGINEER", "ENGINE EAR AUDIO", "MOTOR BUILDER", "TECH REPAIR"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/pcnk7el8n1hdpbj6umrqv/Screenshot-617.png?rlkey=9eqej38s9tuntit9jo9l5zwey&st=7wgx08jk&dl=1", answer: "EXCUSE ME", options: ["EXCUSE ME", "EXCUSE MY FACE", "PARDON ME PLS", "SAY EXCUSE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/tk3scgg4ml0fscxbco3p1/Screenshot-618.png?rlkey=93wpafowy073f14z6qy7up89s&st=848opnea&dl=1", answer: "FIRST AID", options: ["FIRST AID", "1ST AID RED CROSS", "MEDICAL BOX HELP", "AID COMES FIRST"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/37gco70ntyq8sn5m15213/Screenshot-619.png?rlkey=d6yxhozyp16qn8nkffztmhzjl&st=1k7nvldl&dl=1", answer: "FOREHEAD", options: ["FOREHEAD", "FOUR HEADS ROW", "FRONT FACE BROW", "HEAD PATTERN 4"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/xh8m01axyun1ktrzf4o87/Screenshot-620.png?rlkey=0hlwvgsbaksk6ukrqsmycn9d8&st=i4bwg38w&dl=1", answer: "LEMONADE", options: ["LEMONADE", "LEMON FIRST AID", "YELLOW JUICE GLASS", "SOUR CITRUS MIX"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/mjmz4j7u89zpwxk3e1qrz/Screenshot-621.png?rlkey=u2yieerir2fmkp74j1t4v5gjj&st=oki5yy92&dl=1", answer: "NO IDEA", options: ["NO IDEA", "NO ON IDEA BULB", "BLANK THOUGHTS", "BRAIN ZERO IDEA"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/bfpox7wlwdvj4pj0x0shr/Screenshot-622.png?rlkey=tjxziop76o6f9zm8pfwulmblr&st=zeudpybi&dl=1", answer: "ONCE UPON A TIME", options: ["ONCE UPON A TIME", "ONCE ABOVE TIME", "CLOCK HISTORY STORY", "OLD TIME CHRONICLE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/jc2jz35s0mchcwrlcrf0j/Screenshot-623.png?rlkey=rnsnrgg1v7ljc9k9qxqyixit4&st=6dijn7g5&dl=1", answer: "ONE IN A MILLION", options: ["ONE IN A MILLION", "1 INSIDE MILLION", "MILLION DOLLAR ONE", "RARE COIN NUMBER"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/i5cj4dlku9mt2snokb42d/Screenshot-624.png?rlkey=0dmb8cp4s9pk8254qnuip80d6&st=qh9kajf7&dl=1", answer: "ROBINHOOD", options: ["ROBINHOOD", "ROBIN IN HOOD", "ARROW FOREST MAN", "RED COAT HOODIE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/c84kbdbdizoacf78d217z/Screenshot-625.png?rlkey=5ly0tpzuw3d9zho70mx7hk1r9&st=fxutn17t&dl=1", answer: "SEAHORSE", options: ["SEAHORSE", "SEA WATER HORSE", "AQUATIC RIDE", "OCEAN FISH STALLION"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/3nd0kxgri95406b42l6uu/Screenshot-626.png?rlkey=3so4d71mpjnyghshrphpre462&st=tepnjvyq&dl=1", answer: "WATERFALL", options: ["WATERFALL", "WATER DROPPING DOWN", "STREAM POURING", "CASCADE FLOW"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/i5902et5wtj88be8nqzip/Screenshot-627.png?rlkey=wmqgedf2oyvguye3bzbqpw1vs&st=6orxafld&dl=1", answer: "TRY TO STAND UP", options: ["TRY TO STAND UP", "TRY STAND VERTICAL", "RISE UP HIGHER", "ATTEMPT STANDING"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/aiyflsp3f9prl3jstascx/Screenshot-628.png?rlkey=eed913i0orxn8ldmlxhmvs1vy&st=pwgh0di6&dl=1", answer: "WAKE UP", options: ["WAKE UP", "WAKE COMING UP", "SLEEP OVER ALARM", "RISE FROM BED"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/9d4hpwynfmkqqg2gv3zoo/Screenshot-629.png?rlkey=tcuec8znlu916wxf0ew5ptdmu&st=8x4n3o0g&dl=1", answer: "SPACE MAN", options: ["SPACE MAN", "SPACE BETWEEEN MAN", "COSMIC ORBIT BOY", "ASTRONAUT SUIT"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/8cym84v95hm52bnaz6exc/Screenshot-630.png?rlkey=e7a1y3n6v4mjfg3wlge2wlya5&st=wy3qcpkx&dl=1", answer: "BIG BAD WOLF", options: ["BIG BAD WOLF", "BIG TEXT WOLF", "SCARY FOREST ALPHA", "WILD K9 MONSTER"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/q0jdt0dtwiefbws4xges0/Screenshot-631.png?rlkey=q07ozf44b2fk1kmg4vkfhv985&st=434nv1i8&dl=1", answer: "THINK OUTSIDE THE BOX", options: ["THINK OUTSIDE THE BOX", "THINK OUT BOX", "CREATIVE CUBE BRAIN", "MIND UNBOUND SPACE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/be1hwereyfp78x2h13qgt/Screenshot-632.png?rlkey=p8gs5b4gssd32ybcoywcr3w4p&st=fid4iyk5&dl=1", answer: "MORE OFTEN THAN NOT", options: ["MORE OFTEN THAN NOT", "MORE ABOVE NOT", "OFTEN VS NOT TEXT", "REGULAR FREQUENCY"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/qht5sdbomnc0jcprx4pb0/Screenshot-634.png?rlkey=2bf410q36zqa1pcudo5bnuged&st=66tkpkuj&dl=1", answer: "ONE DRINK TOO MANY", options: ["ONE DRINK TOO MANY", "1 DRINK MANYS", "EXCESS FLUID CUPS", "OVER OVER LIQUID"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/ykz2zgs2q3k6yhopcuf71/Screenshot-635.png?rlkey=21ophudoozqvri7se9b86ik42&st=axlqlrmc&dl=1", answer: "TAKE IT FROM ME", options: ["TAKE IT FROM ME", "TAKE ME AWAY", "GRAB WORD PROOF", "TRUST MY STATEMENT"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/bmkz7dunbf15md79fy1dz/Screenshot-636.png?rlkey=x0x4rs4dn7619fbgq5qbay23o&st=q6a4k3yl&dl=1", answer: "HANG ON A MINUTE", options: ["HANG ON A MINUTE", "HANG MINUTE CLOCK", "WAIT ONE MOMENT", "PAUSE SECOND TIME"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/8g81k6rjvpseppzrejaca/Screenshot-637.png?rlkey=jumaysztzmb8zrtqq8k8ush0b&st=4sc8c4rt&dl=1", answer: "READ IN BETWEEN THE LINES", options: ["READ IN BETWEEN THE LINES", "READ THE GAP TEXT", "LINE BOUNDARY SCAN", "BOOK DECODE LINE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/n4fg2ba2n8q3u6d2r4u47/Screenshot-638.png?rlkey=cfypaokq1e6aif32oldaf3nui&st=khlo7l6u&dl=1", answer: "LEFT OVERS", options: ["LEFT OVERS", "LEFT SIDE OVERS", "REMAINING FOOD SCRAPS", "BACKSTREET OVERS"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/vtry98w3uv5kzq0ezut2j/Screenshot-639.png?rlkey=z96ac4phunmvh822l9tk7380i&st=4eb58xwe&dl=1", answer: "GO UP IN SMOKE", options: ["GO UP IN SMOKE", "GO UPWARD SMOKE", "FIRE VAPOR FLAME", "ASHES RISING ACCORD"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/grhss2szjtyn4gkrei7te/Screenshot-640.png?rlkey=p34s4rf7u1oqr4g573k3wuzh8&st=qusj1ybj&dl=1", answer: "MORE TO IT THAN MEETS THE EYE", options: ["MORE TO IT THAN MEETS THE EYE", "MEETS EYE IMAGE", "HIDDEN LAYER OPTIC", "MAGIC ILLUSION GLANCE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/rn7heesyo7gd0cr24mdcg/Screenshot-641.png?rlkey=675rqqm4ti3f2jv3g2wtp58oi&st=23itkjdl&dl=1", answer: "LAST BUT NOT LEAST", options: ["LAST BUT NOT LEAST", "LAST NOT LEAST ROW", "FINAL CORNER TEXT", "END LINE ALPHA"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/nq91s9v3u1a2slf3te5d4/Screenshot-642.png?rlkey=ggzcf2e3p1y4zltlafm7ijocr&st=vzsxfido&dl=1", answer: "CROSS COUNTRY", options: ["CROSS COUNTRY", "CROSS THROUGH NATION", "MAP ROAD BORDER", "TRANS CONTINENT ROAD"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/u65q0oz09d8ejbhg16i0w/Screenshot-643.png?rlkey=yvq69h9z4du07j2mizovxzndk&st=y2urwyp6&dl=1", answer: "THE ODDS ARE OVER WHELMING", options: ["THE ODDS ARE OVER WHELMING", "ODDS ABOVE WHELMING", "HEAVY PROBABILITY RATE", "CRUSHING NUMBERS DRAW"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/eqeyqu1dsubucpwmi8r6e/Screenshot-644.png?rlkey=m0wt3ycvz5sg39ygnxyogsxx4&st=rvpik3sb&dl=1", answer: "LONG OVER DUE", options: ["LONG OVER DUE", "LONG ABOVE DUE", "PENDING TASK OVER", "LATE BILL PAYMENT"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/412hd87cz2go3yju9aszn/Screenshot-645.png?rlkey=32kbrqlhgk2k8ohc6vf744m2u&st=93xo6sen&dl=1", answer: "FOR WHAT IT'S WORTH", options: ["FOR WHAT IT'S WORTH", "WORTH PRICE VALUE", "OBJECT COST APPRAISE", "DIAMOND MERIT SCALE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/p0vzhyau7ux2zb6p3sq1e/Screenshot-646.png?rlkey=oicn33s03gx423xn7m2p5895u&st=v56zihlf&dl=1", answer: "TIME IS ON OUR SIDE", options: ["TIME IS ON OUR SIDE", "TIME SIDE FLANK", "CLOCK WATCH COMPASS", "CHRONO TIMELINE MAP"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/3735qy5c0ea0swt3a85bi/Screenshot-647.png?rlkey=6600lkgn22o10zbel086ar7ik&st=votrrpm7&dl=1", answer: "UPSET STOMACH", options: ["UPSET STOMACH", "UPSET OVER STOMACH", "BELLYACHE MEDICAL", "GASTRIC TURMOIL PAIN"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/c0pmwt7lgyhtjbavniq6z/Screenshot-648.png?rlkey=841lvzr4kqsrzbl2agxhni855&st=yjzwhdrf&dl=1", answer: "WALKING TALL", options: ["WALKING TALL", "WALK HIGH STRIDE", "PROUD JUMP SPACE", "LOFTY PACING ROAD"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/xbi3vwftbcvnc8abx9gnp/Screenshot-649.png?rlkey=k2xpj15dh6pkuxtxg8x0ubuhz&st=yn9la3fx&dl=1", answer: "FROM TOP TO BOTTOM", options: ["FROM TOP TO BOTTOM", "TOP TO BASE VIEW", "ZENITH GRID PATTERN", "FULL HEIGHT AXIS"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/ccmukzyjue8k41el4g7wj/Screenshot-650.png?rlkey=xe5xp0leyv6sjchqq3zcr9sqx&st=ub64t4rg&dl=1", answer: "READY TO GO", options: ["READY TO GO", "READY DEPARTURE", "SET LAUNCH ENGINE", "SPEED DEPART PACK"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/xlufgi6ir1gvkwpei8xo7/Screenshot-651.png?rlkey=lzdbwcn4lme6uzufqnbt70o6u&st=gj67g8fs&dl=1", answer: "UP FOR GRABS", options: ["UP FOR GRABS", "UP TO SNATCH DEAL", "FREE BOUNTY OFFERS", "AVAILABLE GIFT PRIZE"] },
+            { imgSrc: "https://www.dropbox.com/scl/fi/xpxkbbfied0kvpcepwf75/Capture.PNG?rlkey=o9j9fae0mvaw1tm1pu8e52b12&st=5k5hxluw&dl=1", answer: "BREAKFAST", options: ["BREAKFAST", "FAST", "LEFT FA RIGHT ST", "GO FAST"] }
+        ];
+
+        let currentQuestionIndex = 0;
+        let currentLevel = 1;
+        let countdownTimer;
+        let timeLeft = 15;
+        let gameActiveDeck = []; 
+        
+        // 🎵 Connected Dropbox Playlist URLs 
+        const playlistIds = ["bgm-track-1", "bgm-track-2"];
+        let activeTrackIndex = 0;
+
+        function playCurrentPlaylistTrack() {
+            stopAllAudioPlayback();
+            
+            let trackId = playlistIds[activeTrackIndex];
+            let audioNode = document.getElementById(trackId);
+            
+            if (audioNode) {
+                audioNode.currentTime = 0;
+                audioNode.volume = 0.7; 
+                
+                let playPromise = audioNode.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(err => {
+                        console.log("Waiting for user action check.");
+                    });
+                }
+                
+                audioNode.onended = function() {
+                    activeTrackIndex = (activeTrackIndex + 1) % playlistIds.length;
+                    playCurrentPlaylistTrack();
+                };
+            }
+        }
+
+        function stopAllAudioPlayback() {
+            playlistIds.forEach(id => {
+                let node = document.getElementById(id);
+                if (node) {
+                    node.pause();
+                    node.onended = null;
+                }
+            });
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            
+            activeTrackIndex = 0; 
+            playCurrentPlaylistTrack(); 
+            
+            gameActiveDeck = [...masterPuzzleDeck];
+            shuffleLevelsInsideDeck();
+            showQuestion();
+        }
+
+        function shuffleLevelsInsideDeck() {
+            gameActiveDeck.sort(() => Math.random() - 0.5);
+            gameActiveDeck.forEach(item => {
+                // Shuffles choices but preserves the structured puzzle options flawlessly
+                item.options.sort(() => Math.random() - 0.5);
+            });
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= 51) {
+                alert("VICTORY! YOU HAVE SURVIVED ALL 51 REBUS PUZZLES!");
+                clearInterval(countdownTimer);
+                return;
+            }
+
+            clearInterval(countdownTimer); 
+
+            currentLevel = Math.floor(currentQuestionIndex / 10) + 1;
+            document.getElementById('lvl-num').innerText = currentLevel;
+            document.getElementById('q-num').innerText = currentQuestionIndex + 1;
+
+            let currentQuizItem = gameActiveDeck[currentQuestionIndex];
+            
+            const displayBox = document.getElementById('puzzle-display');
+            displayBox.innerHTML = `
+                <div class="spinner" id="img-spinner"></div>
+                <img id="puzzle-img" src="${currentQuizItem.imgSrc}" alt="Rebus Puzzle">
+            `;
+
+            let choices = currentQuizItem.options;
+            let optionNodes = document.getElementById('options-box').getElementsByClassName('option-btn');
+            const visualColors = ["#ff4757", "#2ed573", "#1e90ff", "#ffa502"];
+
+            for (let i = 0; i < 4; i++) {
+                optionNodes[i].innerText = choices[i];
+                optionNodes[i].style.backgroundColor = visualColors[i];
+                optionNodes[i].disabled = true; 
+            }
+
+            const bar = document.getElementById('timer-bar');
+            bar.style.width = "100%";
+            bar.style.backgroundColor = "#2ed573";
+
+            const imgNode = document.getElementById('puzzle-img');
+            imgNode.onload = function() {
+                document.getElementById('img-spinner').style.display = 'none'; 
+                imgNode.style.display = 'block'; 
+                
+                for (let i = 0; i < 4; i++) {
+                    optionNodes[i].disabled = false;
+                }
+                startTimerCountdown(); 
+            };
+
+            if (imgNode.complete) {
+                imgNode.onload();
+            }
+        }
+
+        function startTimerCountdown() {
+            timeLeft = 15;
+            const bar = document.getElementById('timer-bar');
+
+            countdownTimer = setInterval(() => {
+                timeLeft--;
+                let fillRatio = (timeLeft / 15) * 100;
+                bar.style.width = fillRatio + "%";
+
+                if (timeLeft <= 5) bar.style.backgroundColor = "#ff4757";
+
+                if (timeLeft <= 0) {
+                    clearInterval(countdownTimer);
+                    triggerOutScreen("TIME OUT!");
+                }
+            }, 1000);
+        }
+
+        function checkAnswer(selectedBtnIdx) {
+            let currentQuizItem = gameActiveDeck[currentQuestionIndex];
+            let selectedText = document.getElementById('options-box').getElementsByClassName('option-btn')[selectedBtnIdx].innerText;
+
+            if (selectedText === currentQuizItem.answer) {
+                document.getElementById('fx-win').play();
+                currentQuestionIndex++;
+                showQuestion();
+            } else {
+                triggerOutScreen("WRONG ANSWER!");
+            }
+        }
+
+        function triggerOutScreen(reasonMessage) {
+            clearInterval(countdownTimer);
+            document.getElementById('fx-lose').play();
+            document.getElementById('score-reason').innerText = `${reasonMessage} You reached Question ${currentQuestionIndex + 1}`;
+            document.getElementById('out-screen').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            currentQuestionIndex = 0;
+            document.getElementById('out-screen').classList.add('hidden');
+            
+            activeTrackIndex = 0;
+            playCurrentPlaylistTrack();
+            
+            shuffleLevelsInsideDeck();
+            showQuestion();
+        }
+    </script>
+</body>
+</html>
